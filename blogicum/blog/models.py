@@ -20,6 +20,7 @@ class Category(PublishedAndCreatedAt):
     class Meta(PublishedAndCreatedAt.Meta):
         verbose_name = 'категория'
         verbose_name_plural = 'Категории'
+        ordering = ('title',)
 
     def __str__(self) -> str:
         return self.title[:STR_LENGTH]
@@ -31,6 +32,7 @@ class Location(PublishedAndCreatedAt):
     class Meta(PublishedAndCreatedAt.Meta):
         verbose_name = 'местоположение'
         verbose_name_plural = 'Местоположения'
+        ordering = ('name',)
 
     def __str__(self) -> str:
         return self.name[:STR_LENGTH]
@@ -85,7 +87,7 @@ class Comment(models.Model):
     created_at = models.DateTimeField('Дата создания', auto_now_add=True)
 
     class Meta:
-        ordering = ('created_at', 'id')
+        ordering = ('created_at',)
         verbose_name = 'комментарий'
         verbose_name_plural = 'Комментарии'
 

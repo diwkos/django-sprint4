@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.timezone import now
 from django.views.decorators.http import require_POST
@@ -18,17 +19,25 @@ def published_posts():
     )
 
 
+def with_comment_count(posts):
+    posts = posts.annotate(comment_count=Count('comments'))
+    return posts.order_by('-pub_date')
+
+
+def post_list(posts):
+    return with_comment_count(
+        posts.select_related('author', 'category', 'location')
+    )
+
+
 def get_page(request, posts):
-    posts = posts.select_related('author', 'category', 'location').annotate(
-        comment_count=Count('comments')
-    ).order_by('-pub_date', '-id')
     return Paginator(posts, POSTS_BY_PAGE).get_page(request.GET.get('page'))
 
 
 def index(request):
     posts = Post.objects.filter(published_posts())
     return render(request, 'blog/index.html', {
-        'page_obj': get_page(request, posts),
+        'page_obj': get_page(request, post_list(posts)),
     })
 
 
@@ -39,7 +48,7 @@ def category_posts(request, category_slug):
     posts = category.posts.filter(published_posts())
     return render(request, 'blog/category.html', {
         'category': category,
-        'page_obj': get_page(request, posts),
+        'page_obj': get_page(request, post_list(posts)),
     })
 
 
@@ -50,7 +59,7 @@ def profile(request, username):
         posts = posts.filter(published_posts())
     return render(request, 'blog/profile.html', {
         'profile': author,
-        'page_obj': get_page(request, posts),
+        'page_obj': get_page(request, post_list(posts)),
     })
 
 
@@ -64,10 +73,19 @@ def edit_profile(request):
 
 
 def get_visible_post(request, post_id):
-    posts = Post.objects.select_related('author', 'category', 'location')
-    return get_object_or_404(
-        posts, published_posts() | Q(author_id=request.user.id), pk=post_id
-    )
+    message = f'Публикация с post_id={post_id} не найдена.'
+    try:
+        post = Post.objects.get(pk=post_id)
+    except Post.DoesNotExist:
+        raise Http404(message) from None
+    if post.author_id != request.user.id and (
+        not post.is_published
+        or post.pub_date > now()
+        or not post.category
+        or not post.category.is_published
+    ):
+        raise Http404(message)
+    return post
 
 
 def post_detail(request, post_id):
@@ -111,8 +129,7 @@ def delete_post(request, post_id):
     if request.method == 'POST':
         post.delete()
         return redirect('blog:profile', username=request.user.username)
-    form = PostForm(instance=post)
-    return render(request, 'blog/create.html', {'form': form})
+    return render(request, 'blog/create.html', {'post': post})
 
 
 @login_required

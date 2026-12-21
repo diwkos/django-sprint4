@@ -19,23 +19,19 @@
             </a>
           </li>
           {% if user.is_authenticated %}
-            <div class="btn-group" role="group" aria-label="Basic outlined example">
-              <button type="button" class="btn btn-outline-primary"><a class="text-decoration-none text-reset"
-                  href="{% url 'blog:create_post' %}">Написать пост</a></button>
-              <button type="button" class="btn btn-outline-primary"><a class="text-decoration-none text-reset"
-                  href="{% url 'blog:profile' user.username %}">{{ user.username }}</a></button>
+            <li class="btn-group">
+              <a class="btn btn-outline-primary" href="{% url 'blog:create_post' %}">Написать пост</a>
+              <a class="btn btn-outline-primary" href="{% url 'blog:profile' user.username %}">{{ user.username }}</a>
               <form method="post" action="{% url 'logout' %}" class="d-inline">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-primary">Выйти</button>
               </form>
-            </div>
+            </li>
           {% else %}
-            <div class="btn-group" role="group" aria-label="Basic outlined example">
-              <button type="button" class="btn btn-outline-primary"><a class="text-decoration-none text-reset"
-                  href="{% url 'login' %}">Войти</a></button>
-              <button type="button" class="btn btn-outline-primary"><a class="text-decoration-none text-reset"
-                  href="{% url 'registration' %}">Регистрация</a></button>
-            </div>
+            <li class="btn-group">
+              <a class="btn btn-outline-primary" href="{% url 'login' %}">Войти</a>
+              <a class="btn btn-outline-primary" href="{% url 'registration' %}">Регистрация</a>
+            </li>
           {% endif %}
         </ul>
       {% endwith %}
